@@ -1,0 +1,20 @@
+# Input data: kept locally only (too large for GitHub; the CARD reference alone is 117 MB)
+Visium_data/
+CARD_single_cell_reference/
+archive/
+data/processed/
+
+# Course handouts and an earlier assignment
+/Final project description Option 2.pdf
+/Final project overview and grading rubric.pdf
+/Patient clinical information.pdf
+/Week14 CNN, GNN, Embedding, Autoencoder.pptx
+assignment4/
+
+# Generated and system files
+.DS_Store
+__pycache__/
+.venv/
+.Rhistory
+.RData
+.RDataTmp

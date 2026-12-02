@@ -1,0 +1,56 @@
+"sample","pathology","n_spots","mean_malignant_pct"
+"sample_1","Lymphocyte Positive Stroma",410,38.7
+"sample_1","Lymphocyte Negative Stroma",344,40.4
+"sample_1","SCC",243,82.1
+"sample_1","Muscle",134,24.1
+"sample_2","SCC",1055,96.6
+"sample_2","Lymphocyte Negative Stroma",464,81.3
+"sample_2","Lymphocyte Positive Stroma",123,96.9
+"sample_2","Non-cancerous Mucosa",91,99.1
+"sample_2","Glandular Stroma",14,96.5
+"sample_2","Unlabelled",2,99.2
+"sample_3","SCC",181,90.4
+"sample_3","Lymphocyte Positive Stroma",128,36.9
+"sample_3","Lymphocyte Negative Stroma",105,40.7
+"sample_3","Keratin",44,99.6
+"sample_3","Cautery",14,95.4
+"sample_3","Unlabelled",4,73.4
+"sample_4","Muscle",550,59.9
+"sample_4","SCC",533,88.3
+"sample_4","Lymphocyte Positive Stroma",278,66.5
+"sample_4","Lymphocyte Positive Muscles",219,50.9
+"sample_4","Artifact",159,88
+"sample_4","Lymphocyte Negative Stroma",128,66.4
+"sample_4","Keratin",41,99.8
+"sample_4","Unlabelled",8,94.2
+"sample_5","SCC",1112,98.7
+"sample_5","Lymphocyte Negative Stroma",503,86.8
+"sample_5","Fold",25,100
+"sample_5","Artifact",17,99.8
+"sample_5","Keratin",13,99.8
+"sample_6","SCC",1962,97.3
+"sample_6","Lymphocyte Negative Stroma",512,93.1
+"sample_6","Keratin",380,99.7
+"sample_6","Artifact",290,99.1
+"sample_6","Edge Effects",16,99
+"sample_6","Unlabelled",7,98.5
+"sample_7","SCC",1737,79.5
+"sample_7","Glandular Stroma",552,74.1
+"sample_7","Non-cancerous Mucosa",91,97.4
+"sample_7","Lymphocyte Negative Stroma",59,80.1
+"sample_7","Unlabelled",12,85.5
+"sample_9","SCC",2494,99.3
+"sample_9","Lymphocyte Positive Stroma",496,98
+"sample_9","Muscle",249,92.9
+"sample_9","Lymphocyte Negative Stroma",86,98.2
+"sample_9","Unlabelled",5,97.5
+"sample_11","SCC",1074,99.2
+"sample_11","Lymphocyte Positive Stroma",455,94
+"sample_11","Lymphocyte Negative Stroma",343,95.1
+"sample_11","Cautery",68,99.2
+"sample_11","Unlabelled",18,98.9
+"sample_12","SCC",794,98.2
+"sample_12","Lymphocyte Negative Stroma",451,90.1
+"sample_12","Lymphocyte Positive Stroma",192,91.2
+"sample_12","Artifact",54,98.8
+"sample_12","Unlabelled",2,93.1
