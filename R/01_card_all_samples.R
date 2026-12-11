@@ -2,15 +2,18 @@
 ### CARD on all ten Visium samples, with the starter code's settings.
 ###
 ### Run from the final-project folder:
-###     Rscript R/01_card_all_samples.R
+###     Rscript R/01_card_all_samples.R             all ten samples
+###     Rscript R/01_card_all_samples.R sample_3    only the samples named
 ###
 ### Steps 2-4 are "Final project starter code CARD.R", run once per sample
-### instead of for sample_1 only. Nothing about the method is changed:
-### TPM reference, SCT counts, imagecol/imagerow coordinates, minCountSpot = 2.
+### instead of for sample_1 only (every reference to sample_1 replaced by the
+### sample being run, as the instructor's announcement of Dec 7 asks). Nothing
+### about the method is changed: TPM reference, SCT counts, imagecol/imagerow
+### coordinates, minCountSpot = 2.
 ###
-### One addition: CARD needs a location for every spot, and sample_3 has
-### image coordinates for only 476 of its 953 spots, so spots without
-### coordinates are dropped. This only affects sample_3.
+### One addition, for sample_3 only: it has image coordinates for only 476 of
+### its 953 spots, so its count matrix is first matched to the coordinates with
+### the instructor's code from the same announcement.
 ###
 ### Output: results/card/<sample>_CARD_proportions.csv
 ###   one row per spot: barcode, sample, pathology label, region label,
@@ -22,7 +25,8 @@ options(future.globals.maxSize = 1e+09)
 library(CARD)
 library(Matrix)
 
-samples <- paste0("sample_", c(1, 2, 3, 4, 5, 6, 7, 9, 11, 12))
+samples <- grep("^sample_[0-9]+$", commandArgs(trailingOnly = TRUE), value = TRUE)
+if (!length(samples)) samples <- paste0("sample_", c(1, 2, 3, 4, 5, 6, 7, 9, 11, 12))
 out_dir <- "results/card"
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
@@ -58,8 +62,14 @@ for (sample_to_check in samples) {
   ### Prepare spatial coordinates
   coords <- GetTissueCoordinates(Visium_Sample)[, c("imagecol", "imagerow")]
   colnames(coords) <- c("x", "y")
-  ### Added: keep only spots that have coordinates (only sample_3 is missing some)
-  vis_counts <- vis_counts[, colnames(vis_counts) %in% rownames(coords)]
+  ### For sample 3: instructor's code (announcement of Dec 7), verbatim. It keeps
+  ### the spots that have coordinates, in the order of the coordinate table.
+  if (sample_to_check == "sample_3") {
+    spot_ids <- colnames(vis_counts)
+    exist <- spot_ids[spot_ids %in% rownames(coords)]
+    matched <- exist[match(rownames(coords),exist)]
+    vis_counts <- vis_counts[,matched, drop=FALSE]
+  }
   coords <- coords[colnames(vis_counts), ]
 
   ######################################

@@ -13,6 +13,9 @@ The network (GraphSAGE with a mean aggregator)
     their neighbours. A final linear layer gives one score per class.
     With graph=False the neighbour term is dropped and the same network is a
     plain multilayer perceptron (MLP), which shows what the graph adds.
+    With layer="gat" each layer is a graph attention layer instead (GAT,
+    Velickovic et al. 2018): the spot and its touching spots are averaged with
+    learned attention weights, 4 heads of 16 units (64 in all, as above).
 
 Node features
     The most variable genes among the training spots (log1p SCT counts) and,
@@ -46,36 +49,38 @@ class GNNSettings:
     max_epochs: int = 300
     eval_every: int = 10         # epochs between validation checks
     graph: bool = True           # False = the same network without neighbours (MLP)
+    layer: str = "sage"          # "sage" (GraphSAGE, mean) or "gat" (graph attention)
 
 
 # ---- Data ------------------------------------------------------------------
 
-def spot_labels(adata, use_card):
+def spot_labels(adata, decon=None):
     """Class index for every spot, or -1 for spots that are not classified.
 
-    "nc" spots are never classified. With CARD features, spots that CARD did
-    not deconvolve (sample_3's spots without coordinates) are left out too,
-    as in make_features() in features.py.
+    "nc" spots are never classified. With deconvolution features (decon = "card"
+    or "stdecon", a key of adata.obsm), spots the method did not deconvolve
+    (sample_3's spots without coordinates, for CARD) are left out too, as in
+    make_features() in features.py.
     """
     codes = {name: i for i, name in enumerate(CLASSES)}
     y = pd.Series(adata.obs["region"].astype(str)).map(codes).fillna(-1).to_numpy(dtype=np.int64)
-    if use_card:
-        y[adata.obsm["card"].isna().any(axis=1).to_numpy()] = -1
+    if decon:
+        y[adata.obsm[decon].isna().any(axis=1).to_numpy()] = -1
     return y
 
 
-def node_features(adata, fit_on, n_genes, use_card):
+def node_features(adata, fit_on, n_genes, decon=None):
     """Feature matrix for every spot. Gene choice and scaling use the fit_on spots only."""
     genes = TopVarianceGenes(n_genes, gene_cols=np.arange(adata.n_vars)).fit(adata.X[fit_on])
     blocks = [genes.transform(adata.X)]
-    if use_card:
-        blocks.append(adata.obsm["card"].to_numpy(dtype=np.float32))
+    if decon:
+        blocks.append(adata.obsm[decon].to_numpy(dtype=np.float32))
     x = np.hstack(blocks).astype(np.float32)
 
     mean = np.nanmean(x[fit_on], axis=0)
     sd = np.nanstd(x[fit_on], axis=0)
     x = (x - mean) / np.where(sd > 0, sd, 1)
-    # Spots without CARD proportions get the training mean (0 after scaling).
+    # Spots without proportions get the training mean (0 after scaling).
     # They have no neighbours and are not classified, so this affects nothing.
     return np.nan_to_num(x)
 
@@ -126,13 +131,57 @@ class SAGELayer(nn.Module):
         return out
 
 
+class GATLayer(nn.Module):
+    """Graph attention: h_new(i) = sum over j in {i} and the spots touching i of
+    a_ij W h(j), where a_ij = softmax over j of LeakyReLU(a . [W h(i), W h(j)]),
+    one set of weights per head. The heads are concatenated."""
+
+    def __init__(self, n_in, n_out, heads=4):
+        super().__init__()
+        assert n_out % heads == 0
+        self.heads, self.dim = heads, n_out // heads
+        self.weight = nn.Linear(n_in, n_out, bias=False)
+        self.att_self = nn.Parameter(torch.empty(heads, self.dim))
+        self.att_nbr = nn.Parameter(torch.empty(heads, self.dim))
+        self.bias = nn.Parameter(torch.zeros(n_out))
+        nn.init.xavier_uniform_(self.att_self)
+        nn.init.xavier_uniform_(self.att_nbr)
+        self._edges = None
+
+    def edges(self, adjacency):
+        """(target, source) pairs: the touching spots plus a self-loop for every spot."""
+        if self._edges is None or self._edges[0] is not adjacency:
+            n = adjacency.shape[0]
+            target, source = adjacency.coalesce().indices()
+            loops = torch.arange(n)
+            self._edges = (adjacency, torch.cat([target, loops]), torch.cat([source, loops]))
+        return self._edges[1:]
+
+    def forward(self, h, adjacency):
+        n = h.shape[0]
+        target, source = self.edges(adjacency)
+        wh = self.weight(h).view(n, self.heads, self.dim)
+        score = F.leaky_relu((wh * self.att_self).sum(-1)[target]
+                             + (wh * self.att_nbr).sum(-1)[source], 0.2)       # edges x heads
+        # softmax over each spot's incoming edges
+        top = torch.full((n, self.heads), -torch.inf).scatter_reduce(
+            0, target[:, None].expand_as(score), score, reduce="amax", include_self=True)
+        weight = torch.exp(score - top[target])
+        total = torch.zeros(n, self.heads).index_add_(0, target, weight)
+        weight = weight / total[target]
+        out = torch.zeros_like(wh).index_add_(0, target, weight[..., None] * wh[source])
+        return out.reshape(n, -1) + self.bias
+
+
 class SpotGNN(nn.Module):
     def __init__(self, n_features, settings):
         super().__init__()
         sizes = [n_features] + [settings.hidden] * settings.n_layers
-        self.layers = nn.ModuleList(
-            SAGELayer(n_in, n_out, settings.graph) for n_in, n_out in zip(sizes, sizes[1:])
-        )
+        if settings.graph and settings.layer == "gat":
+            layers = (GATLayer(n_in, n_out) for n_in, n_out in zip(sizes, sizes[1:]))
+        else:
+            layers = (SAGELayer(n_in, n_out, settings.graph) for n_in, n_out in zip(sizes, sizes[1:]))
+        self.layers = nn.ModuleList(layers)
         self.output = nn.Linear(settings.hidden, len(CLASSES))
         self.dropout = settings.dropout
 

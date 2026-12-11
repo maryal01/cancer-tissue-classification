@@ -3,6 +3,8 @@ Visium_data/
 CARD_single_cell_reference/
 archive/
 data/processed/
+logs/
+results/
 
 # Course handouts and an earlier assignment
 /Final project description Option 2.pdf
@@ -10,11 +12,18 @@ data/processed/
 /Patient clinical information.pdf
 /Week14 CNN, GNN, Embedding, Autoencoder.pptx
 assignment4/
+report.pdf
+report.tex
+*.pdf
+*.pptx
+*.bib
 
 # Generated and system files
+results/stdeconvolve/models/
 .DS_Store
 __pycache__/
 .venv/
 .Rhistory
 .RData
 .RDataTmp
+
