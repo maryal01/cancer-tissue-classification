@@ -1,12 +1,12 @@
 # OSCC regional classification (Option 2)
 
-Classifies Visium spots from ten OSCC patients (Arora et al. 2023) as tumor core, edge or transitory, tested on patients the model has never seen. Report: `report/report.tex`. Slides: `presentation/`.
+Classifies Visium spots from ten OSCC patients (Arora et al. 2023) as tumor core, edge or transitory, tested on patients the model has never seen.
 
 Patients: P1–P7 = sample_1–7, P8 = sample_9, P9 = sample_11, P10 = sample_12.
 
 ## Run order
 
-Run from this folder. Python packages: `pip install -r python/requirements.txt`. The dataset `data/processed/oscc.h5ad` is built by `../project/R/01_export_visium.R` and `python/01_build_dataset.py`; it is not in git.
+Run from this folder. Python packages: `pip install -r python/requirements.txt`. The dataset `data/processed/oscc.h5ad` is built by `../project/R/01_export_visium.R` and `python/01_build_dataset.py`
 
 ```bash
 # 1. Deconvolution
@@ -19,22 +19,19 @@ python python/08_add_deconvolution.py       # adds both sets of proportions to t
 # 2. Classifiers, leave one patient out
 python python/02_train_eval.py --features expr --model logreg   # also --model svm_rbf, rf
 python python/05_train_gnn.py                                   # GraphSAGE GNN (~45 min); --no-graph = MLP, --layer gat = GAT
-bash logs/run_feature_sets.sh                                   # every model on every feature set
 
 # 3. Comparison, interpretation, figures
 python python/06_compare_models.py          # -> results/model_comparison*.csv
 python python/09_feature_importance.py      # -> results/feature_importance/
 python python/11_patient7.py                # -> results/patient7/ (why P7 fails)
 python python/03_figures.py expr_logreg     # confusion matrix, per-patient F1, maps
-python python/10_slide_figures.py --best expr_logreg   # -> results/slides/
-python python/12_report_figures.py          # -> results/report/
 ```
 
 ## Deconvolution
 
 - **CARD:** `Final project starter code CARD.R` looped over the ten samples with the same settings. sample_3 has coordinates for only 476 of its 953 spots, so its counts are first matched to them with the instructor's code (Dec 7 announcement). Output: `results/card/`.
 - **STdeconvolve:** the Homework 4 code and settings, looped over samples. K is where the perplexity and rare-topic lines of each sample's K-selection plot meet: the first meeting going up from K = 6, or the nearer K if they cross between two values. This gives K = 7–12 and 96 topics; sample_1 gets K = 9, as in Homework 4. The K that other rules would pick: `results/stdeconvolve/<sample>_K_selection.csv`.
-- **Topic names** (`results/stdeconvolve/topic_labels.csv`): 79 topics have a Homework 4 Table 1 marker in their top 10 genes. The other 17 were named from their top genes, where they sit in the pathology labels, their closest CARD reference cell type and published markers (`unmatched_topics.md`). Names map to 12 groups; a mixture of k groups gives 1/k to each.
+- **Topic names** : 79 topics have a Homework 4 Table 1 marker in their top 10 genes. The other 17 were named from their top genes, where they sit in the pathology labels, their closest CARD reference cell type and published markers. Names map to 12 groups; a mixture of k groups gives 1/k to each.
 - Samples 6, 7 and 9 have alpha > 1 at every K, so their topics are evenly mixed.
 
 ## Evaluation
@@ -47,7 +44,7 @@ python python/12_report_figures.py          # -> results/report/
 
 ## Results
 
-Macro-F1 on held-out patients, mean ± SD over the ten patients (every run, with more metrics: `results/model_comparison.csv`).
+Macro-F1 on held-out patients, mean ± SD over the ten patients.
 
 | Model | Genes | + CARD | + STdeconvolve | CARD alone | STdeconvolve alone |
 |---|---|---|---|---|---|
@@ -62,4 +59,3 @@ Macro-F1 on held-out patients, mean ± SD over the ten patients (every run, with
 - The graph adds nothing: the same network without neighbors scores 0.747 against 0.748.
 - CARD calls nearly every spot malignant (mean share 0.94 in SCC, 0.81 in stroma). STdeconvolve's epithelial share matches the pathology labels better (AUROC 0.88 vs 0.80).
 - P7 is the hardest patient for every run; its spots are read one step outward. It is the only poorly differentiated tumor, and the core genes are differentiation genes. With one such patient, this is a hypothesis.
-- `results/old_card_runs/` holds earlier runs made with an older CARD output, kept for reference.
